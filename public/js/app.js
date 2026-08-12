@@ -216,7 +216,13 @@ async function atualizarProgressoCampanha() {
         document.getElementById('campanhaTotal').textContent = total;
 
         const desc = document.getElementById('campanhaProgressoDesc');
-        if (!data.rodando && total > 0) {
+        desc.classList.toggle('card-desc-danger', !!data.interrompida);
+
+        if (!data.rodando && data.interrompida) {
+            desc.textContent = '⚠️ Campanha interrompida por segurança: muitos erros seguidos (possível bloqueio do WhatsApp).';
+            clearInterval(progressoInterval);
+            progressoInterval = null;
+        } else if (!data.rodando && total > 0) {
             desc.textContent = 'Campanha concluída!';
             clearInterval(progressoInterval);
             progressoInterval = null;
