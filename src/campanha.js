@@ -29,12 +29,17 @@ function tempoPausaGrande() {
     return random(180000, 420000); // 3 a 7 minutos
 }
 
+// Erros seguidos costumam significar que o WhatsApp começou a bloquear os
+// envios (ex.: conta restringida) — insistir só piora a situação, então para.
+const LIMITE_ERROS_CONSECUTIVOS = 5;
+
 let progresso = {
     rodando: false,
     total: 0,
     enviados: 0,
     erros: 0,
-    atual: null
+    atual: null,
+    interrompida: false
 };
 
 function getProgresso() {
@@ -68,7 +73,7 @@ async function dispararCampanha(client) {
     const mensagem = fs.readFileSync(MENSAGEM_CAMPANHA_PATH, 'utf8');
     const clientes = [];
 
-    progresso = { rodando: true, total: 0, enviados: 0, erros: 0, atual: null };
+    progresso = { rodando: true, total: 0, enviados: 0, erros: 0, atual: null, interrompida: false };
 
     console.log("📥 Carregando clientes do CSV...");
 
@@ -93,6 +98,8 @@ async function dispararCampanha(client) {
                 progresso.total = clientes.length;
                 console.log(`🚀 ${clientes.length} clientes carregados. Iniciando os disparos...`);
 
+                let errosConsecutivos = 0;
+
                 for (const cliente of clientes) {
                     let numeroLimpo = cliente.telefone.replace(/\D/g, '');
 
@@ -113,6 +120,7 @@ async function dispararCampanha(client) {
                         salvarSucesso(numeroLimpo);
                         registrarEvento('campanha_enviada', { contato: numeroLimpo });
                         progresso.enviados++;
+                        errosConsecutivos = 0;
                         console.log(`✅ Mensagem enviada com sucesso para: ${numeroLimpo}`);
 
                         await esperar(tempoEnvio());
@@ -128,13 +136,25 @@ async function dispararCampanha(client) {
                         salvarErro(numeroLimpo, erro.message || JSON.stringify(erro));
                         registrarEvento('campanha_erro', { contato: numeroLimpo });
                         progresso.erros++;
+                        errosConsecutivos++;
                         console.log(`❌ Erro ao enviar para ${numeroLimpo}: ${erro.message || 'Erro desconhecido'}`);
+
+                        if (errosConsecutivos >= LIMITE_ERROS_CONSECUTIVOS) {
+                            progresso.interrompida = true;
+                            registrarEvento('campanha_interrompida', { motivo: 'erros_consecutivos' });
+                            console.log(`🚨 Campanha INTERROMPIDA: ${LIMITE_ERROS_CONSECUTIVOS} erros seguidos (possível bloqueio do WhatsApp). Restam ${clientes.length - progresso.enviados - progresso.erros} contatos não contatados.`);
+                            break;
+                        }
                     }
                 }
 
                 progresso.atual = null;
                 progresso.rodando = false;
-                console.log("🎉 Todos os disparos foram finalizados na lista!");
+                if (progresso.interrompida) {
+                    console.log("⛔ Disparos interrompidos por segurança.");
+                } else {
+                    console.log("🎉 Todos os disparos foram finalizados na lista!");
+                }
                 resolve(true);
             });
     });

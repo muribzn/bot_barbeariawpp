@@ -271,6 +271,11 @@ body {
     line-height: 1.4;
 }
 
+.card-desc-danger {
+    color: var(--danger);
+    font-weight: 600;
+}
+
 .card-desc code {
     background: var(--surface-subtle);
     padding: 1px 5px;

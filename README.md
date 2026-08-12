@@ -12,7 +12,7 @@ Bot de automação para WhatsApp desenvolvido em Node.js com a biblioteca **WPPC
 - **Dashboard:** atendimentos automáticos, contatos únicos e envios de campanha, com gráfico dos últimos 14 dias.
 - **QR Code no painel:** o QR de conexão aparece direto na página, sem precisar olhar terminal.
 - **Resposta automática:** responde quem manda mensagem, com cooldown de 10 min por contato para não repetir.
-- **Campanha em massa:** dispara uma mensagem para todos os contatos de um CSV, com pausas aleatórias para reduzir risco de bloqueio.
+- **Campanha em massa:** dispara uma mensagem para todos os contatos de um CSV, com pausas aleatórias e interrupção automática após 5 erros seguidos (sinal comum de bloqueio pelo WhatsApp).
 - **Importação de contatos:** troque a lista de disparo (`clientes.csv`) direto pelo painel, sem editar arquivos manualmente.
 - **Bot standalone:** modo alternativo (`src/index.js`) que só fica ouvindo e respondendo mensagens, sem painel.
 
