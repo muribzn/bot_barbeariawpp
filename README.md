@@ -12,6 +12,8 @@ Bot de automação para WhatsApp desenvolvido em Node.js com a biblioteca **WPPC
 - **Resposta automática:** responde quem manda mensagem, com cooldown de 10 min por contato para não repetir.
 - **Campanha em massa:** dispara uma mensagem para todos os contatos de um CSV, com pausas aleatórias e interrupção automática após 5 erros seguidos (sinal comum de bloqueio pelo WhatsApp).
 - **Importação de contatos:** troque a lista de disparo (`clientes.csv`) direto pelo painel, sem editar arquivos manualmente.
+- **Prospecção:** busca negócios locais por região/categoria (OpenStreetMap, sem custo) e importa direto como leads no CRM ou contatos de campanha.
+- **CRM:** funil de vendas (kanban + tabela) para acompanhar leads do primeiro contato até o fechamento, com dashboard próprio.
 - **Bot standalone:** modo alternativo (`src/index.js`) que só fica ouvindo e respondendo mensagens, sem painel.
 
 ---
@@ -51,20 +53,29 @@ npm install
 ```
 bot-wpp-connect/
 ├── src/
-│   ├── server.js      # Painel web (conexão, mensagens, campanha, contatos)
+│   ├── server.js      # Painel web (conexão, mensagens, campanha, contatos, rotas do CRM/prospecção)
 │   ├── index.js        # Bot standalone (sem painel, só resposta automática)
 │   ├── campanha.js     # Lógica de disparo em massa
-│   └── stats.js        # Registro de eventos e agregação para o dashboard
+│   ├── stats.js        # Registro de eventos e agregação para o dashboard
+│   ├── crm.js           # Clientes/funil de vendas (armazenamento local em JSON)
+│   └── prospeccao.js    # Busca de negócios locais (Nominatim + Overpass API)
 ├── public/
-│   ├── index.html       # Interface do painel
+│   ├── index.html       # Painel (conexão, mensagens, campanha, dashboard)
+│   ├── crm.html          # CRM (funil de vendas)
+│   ├── prospeccao.html   # Busca de negócios locais
 │   ├── css/style.css
-│   └── js/app.js
+│   └── js/
+│       ├── shared.js     # Tema, status do bot e heartbeat — carregado em toda página
+│       ├── app.js        # Lógica específica do painel
+│       ├── crm.js        # Lógica específica do CRM
+│       └── prospeccao.js # Lógica específica da prospecção
 ├── data/
 │   ├── clientes.csv         # Lista de contatos da campanha
 │   ├── mensagem.txt         # Mensagem de resposta automática
 │   ├── mensagemCampanha.txt # Mensagem da campanha
 │   ├── enviados.txt         # Log de envios da campanha (gerado em tempo de execução)
-│   └── eventos.jsonl        # Eventos usados no dashboard (gerado em tempo de execução)
+│   ├── eventos.jsonl        # Eventos usados no dashboard (gerado em tempo de execução)
+│   └── crm.json             # Clientes e atividades do CRM (gerado em tempo de execução)
 ├── scripts/
 │   ├── iniciarPainel.bat            # Atalho para subir o painel com terminal visível (debug)
 │   └── iniciarPainelSilencioso.vbs  # Atalho para subir o painel sem abrir terminal

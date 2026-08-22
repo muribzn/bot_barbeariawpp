@@ -5,6 +5,8 @@ const path = require('path');
 const { exec } = require('child_process');
 const { dispararCampanha, getProgresso } = require('./campanha');
 const { registrarEvento, obterResumo } = require('./stats');
+const { buscarNegocios } = require('./prospeccao');
+const crm = require('./crm');
 
 const ROOT_DIR = path.resolve(__dirname, '..');
 const PUBLIC_DIR = path.join(ROOT_DIR, 'public');
@@ -238,6 +240,129 @@ app.get('/api/campanha/progresso', (req, res) => {
 
 app.get('/api/dashboard', (req, res) => {
     res.json(obterResumo());
+});
+
+// --- ROTAS DE PROSPECÇÃO ---
+
+app.post('/api/prospeccao/buscar', async (req, res) => {
+    try {
+        const resultado = await buscarNegocios(req.body || {});
+        res.json(resultado);
+    } catch (e) {
+        const corpo = { erro: e.message || 'Erro ao buscar negócios.' };
+        if (e.categoriasDisponiveis) corpo.categoriasDisponiveis = e.categoriasDisponiveis;
+        res.status(400).json(corpo);
+    }
+});
+
+app.post('/api/prospeccao/importar', (req, res) => {
+    const { negocios, destino } = req.body || {};
+
+    if (!Array.isArray(negocios) || negocios.length === 0) {
+        return res.status(400).json({ mensagem: 'Nenhum negócio selecionado.' });
+    }
+
+    let adicionadosCsv = 0;
+    let adicionadosCrm = 0;
+
+    if (destino === 'csv' || destino === 'ambos') {
+        const existentes = new Set();
+        if (fs.existsSync(CLIENTES_PATH)) {
+            fs.readFileSync(CLIENTES_PATH, 'utf8')
+                .split('\n')
+                .slice(1)
+                .forEach(linha => {
+                    const num = linha.replace(/\D/g, '');
+                    if (num) existentes.add(num);
+                });
+        }
+
+        const novosNumeros = [];
+        negocios.forEach(n => {
+            (n.telefone || '').split(/[;,/|]+/).forEach(parte => {
+                const num = parte.replace(/\D/g, '');
+                if (num && !existentes.has(num)) {
+                    existentes.add(num);
+                    novosNumeros.push(num);
+                }
+            });
+        });
+
+        if (novosNumeros.length > 0) {
+            const arquivoExiste = fs.existsSync(CLIENTES_PATH);
+            const conteudoAtual = arquivoExiste ? fs.readFileSync(CLIENTES_PATH, 'utf8') : '';
+            const precisaQuebraLinha = conteudoAtual.length > 0 && !conteudoAtual.endsWith('\n');
+
+            let paraEscrever = '';
+            if (!arquivoExiste) paraEscrever += 'Telefone\n';
+            if (precisaQuebraLinha) paraEscrever += '\n';
+            paraEscrever += novosNumeros.join('\n') + '\n';
+
+            fs.appendFileSync(CLIENTES_PATH, paraEscrever);
+            adicionadosCsv = novosNumeros.length;
+        }
+    }
+
+    if (destino === 'crm' || destino === 'ambos') {
+        adicionadosCrm = crm.importarLeads(negocios);
+    }
+
+    res.json({
+        mensagem: `${adicionadosCsv ? `${adicionadosCsv} contato(s) adicionados à lista de campanha. ` : ''}${adicionadosCrm ? `${adicionadosCrm} lead(s) criados no CRM.` : ''}`.trim() || 'Nenhum contato novo para importar.',
+        adicionadosCsv,
+        adicionadosCrm
+    });
+});
+
+// --- ROTAS DO CRM ---
+
+app.get('/api/crm/config', (req, res) => {
+    res.json({ etapas: crm.ETAPAS, origens: crm.ORIGENS });
+});
+
+app.get('/api/crm/estatisticas', (req, res) => {
+    res.json(crm.obterEstatisticasCrm());
+});
+
+app.get('/api/crm/clientes', (req, res) => {
+    const { busca, etapa } = req.query;
+    res.json(crm.listarClientes({ busca, etapa }));
+});
+
+app.post('/api/crm/clientes', (req, res) => {
+    try {
+        const cliente = crm.criarCliente(req.body || {});
+        res.status(201).json(cliente);
+    } catch (e) {
+        res.status(400).json({ mensagem: e.message });
+    }
+});
+
+app.put('/api/crm/clientes/:id', (req, res) => {
+    try {
+        const cliente = crm.atualizarCliente(req.params.id, req.body || {});
+        res.json(cliente);
+    } catch (e) {
+        res.status(400).json({ mensagem: e.message });
+    }
+});
+
+app.delete('/api/crm/clientes/:id', (req, res) => {
+    try {
+        crm.excluirCliente(req.params.id);
+        res.json({ mensagem: 'Cliente excluído.' });
+    } catch (e) {
+        res.status(400).json({ mensagem: e.message });
+    }
+});
+
+app.post('/api/crm/clientes/:id/etapa', (req, res) => {
+    try {
+        const cliente = crm.moverEtapa(req.params.id, (req.body || {}).etapa);
+        res.json(cliente);
+    } catch (e) {
+        res.status(400).json({ mensagem: e.message });
+    }
 });
 
 // Trava de segurança: pausa a resposta automática se enviar demais em pouco tempo

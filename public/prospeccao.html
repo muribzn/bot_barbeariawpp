@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prospecção - WhatsApp Bot</title>
+    <script>
+        (function () {
+            var tema = localStorage.getItem('tema');
+            if (tema) document.documentElement.dataset.theme = tema;
+        })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="page">
+
+    <header class="topbar">
+        <div class="brand">
+            <span class="brand-icon">🤖</span>
+            <div>
+                <h1>Painel WhatsApp Bot</h1>
+                <p class="brand-sub">Automação de atendimento via WhatsApp</p>
+            </div>
+        </div>
+        <div class="topbar-actions">
+            <button id="btnTema" class="theme-toggle" onclick="alternarTema()" title="Alternar tema">
+                <svg id="iconeSol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="4"></circle>
+                    <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+                </svg>
+                <svg id="iconeLua" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden>
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                </svg>
+            </button>
+
+            <div class="status-pill" id="statusPill">
+                <span class="status-dot" id="statusDot"></span>
+                <span id="botStatus">Verificando...</span>
+                <button id="btnEncerrarBot" class="btn-icon" onclick="encerrarBot()" title="Encerrar bot">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 2v10"></path>
+                        <path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <nav class="main-nav">
+        <a href="index.html" class="nav-link">🤖 Painel</a>
+        <a href="crm.html" class="nav-link">📇 CRM</a>
+        <a href="prospeccao.html" class="nav-link active">🔎 Prospecção</a>
+    </nav>
+
+    <main class="grid">
+
+        <section class="card card-wide">
+            <div class="card-header">
+                <span class="card-icon">🔎</span>
+                <div>
+                    <h2>Buscar negócios locais</h2>
+                    <p class="card-desc">Encontre negócios por região e categoria para prospecção. Dados vêm do OpenStreetMap (sem custo).</p>
+                </div>
+            </div>
+
+            <form id="formBusca" class="prospeccao-form">
+                <div class="field-group" style="flex: 2;">
+                    <label for="campoRegiao">Região</label>
+                    <input type="text" id="campoRegiao" placeholder="Ex: Sorocaba, SP" required>
+                </div>
+                <div class="field-group" style="flex: 1;">
+                    <label for="campoCategoria">Categoria</label>
+                    <select id="campoCategoria">
+                        <option value="barbearia">Barbearia</option>
+                        <option value="salao">Salão de beleza</option>
+                        <option value="restaurante">Restaurante</option>
+                        <option value="padaria">Padaria</option>
+                        <option value="farmacia">Farmácia</option>
+                        <option value="mercado">Mercado</option>
+                        <option value="academia">Academia</option>
+                        <option value="petshop">Petshop</option>
+                        <option value="oficina">Oficina mecânica</option>
+                        <option value="lanchonete">Lanchonete</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary" id="btnBuscar">Buscar</button>
+            </form>
+        </section>
+
+        <section class="card card-wide" id="cardResultados" hidden>
+            <div class="card-header">
+                <span class="card-icon">📋</span>
+                <div>
+                    <h2>Resultados</h2>
+                    <p class="card-desc" id="descResultados">—</p>
+                </div>
+            </div>
+
+            <div class="prospeccao-actions">
+                <label class="check-label">
+                    <input type="checkbox" id="selecionarTodos"> Selecionar todos
+                </label>
+                <div class="prospeccao-actions-btns">
+                    <button class="btn btn-secondary" id="btnImportarCsv">Adicionar à lista de campanha</button>
+                    <button class="btn btn-secondary" id="btnImportarCrm">Adicionar como leads no CRM</button>
+                    <button class="btn btn-secondary" id="btnExportarCsv">📥 Exportar CSV</button>
+                </div>
+            </div>
+
+            <div id="listaResultados" class="resultado-lista"></div>
+        </section>
+
+    </main>
+
+    <footer class="footer">
+        WhatsApp Bot &middot; painel de controle local
+    </footer>
+
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script src="js/shared.js"></script>
+<script src="js/prospeccao.js"></script>
+</body>
+</html>
