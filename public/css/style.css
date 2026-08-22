@@ -219,6 +219,43 @@ body {
     transform: scale(0.92);
 }
 
+/* Nav */
+
+.main-nav {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 20px;
+    padding: 5px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    width: fit-content;
+}
+
+.nav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: background 0.15s, color 0.15s;
+}
+
+.nav-link:hover {
+    background: var(--accent-soft);
+    color: var(--primary);
+}
+
+.nav-link.active {
+    background: var(--primary);
+    color: #fff;
+}
+
 /* Grid & cards */
 
 .grid {
@@ -599,6 +636,391 @@ textarea:focus {
     to { opacity: 0; transform: translateX(12px); }
 }
 
+/* CRM */
+
+.crm-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.crm-toolbar-filters {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    flex: 1;
+}
+
+.crm-toolbar-filters input,
+.crm-toolbar-filters select {
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 13.5px;
+    color: var(--text);
+    background: var(--surface-subtle);
+}
+
+.crm-toolbar-filters input {
+    min-width: 200px;
+    flex: 1;
+}
+
+.view-toggle {
+    display: flex;
+    gap: 4px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 3px;
+}
+
+.view-toggle button {
+    appearance: none;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+    transition: background 0.15s, color 0.15s;
+}
+
+.view-toggle button.active {
+    background: var(--surface);
+    color: var(--primary);
+    box-shadow: var(--shadow);
+}
+
+.crm-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+}
+
+.crm-table th {
+    text-align: left;
+    padding: 10px 12px;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    border-bottom: 1px solid var(--border);
+}
+
+.crm-table td {
+    padding: 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+}
+
+.crm-table tr:last-child td {
+    border-bottom: none;
+}
+
+.crm-table tr.clicavel {
+    cursor: pointer;
+    transition: background 0.15s;
+}
+
+.crm-table tr.clicavel:hover {
+    background: var(--surface-subtle);
+}
+
+.crm-table .col-acoes {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.badge-etapa {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    background: var(--accent-soft);
+    color: var(--primary);
+    white-space: nowrap;
+}
+
+.kanban-board {
+    display: flex;
+    gap: 14px;
+    overflow-x: auto;
+    padding-bottom: 8px;
+}
+
+.kanban-column {
+    flex: 0 0 240px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    min-height: 120px;
+    transition: background 0.15s, border-color 0.15s;
+}
+
+.kanban-column.arrastando-sobre {
+    border-color: var(--primary);
+    background: var(--accent-soft);
+}
+
+.kanban-column-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    font-size: 12.5px;
+    font-weight: 700;
+}
+
+.kanban-column-count {
+    color: var(--text-muted);
+    font-weight: 600;
+}
+
+.kanban-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    cursor: grab;
+    box-shadow: var(--shadow);
+}
+
+.kanban-card:active {
+    cursor: grabbing;
+}
+
+.kanban-card.arrastando {
+    opacity: 0.4;
+}
+
+.kanban-card-nome {
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 3px;
+}
+
+.kanban-card-info {
+    font-size: 11.5px;
+    color: var(--text-muted);
+}
+
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 17, 23, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 2000;
+}
+
+.modal-overlay[hidden] {
+    display: none;
+}
+
+.modal {
+    background: var(--surface);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-lg);
+    width: 100%;
+    max-width: 480px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 24px;
+}
+
+.modal h2 {
+    margin: 0 0 18px;
+    font-size: 17px;
+}
+
+.modal-row {
+    display: flex;
+    gap: 12px;
+}
+
+.modal-row .field-group {
+    flex: 1;
+}
+
+.modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 6px;
+}
+
+.modal-footer .btn {
+    margin-top: 0;
+}
+
+input[type="text"],
+input[type="tel"],
+input[type="email"],
+input[type="number"],
+select {
+    width: 100%;
+    padding: 11px 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 14px;
+    color: var(--text);
+    background: var(--surface-subtle);
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+input[type="text"]:focus,
+input[type="tel"]:focus,
+input[type="email"]:focus,
+input[type="number"]:focus,
+select:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+    background: var(--surface);
+}
+
+/* Prospecção */
+
+.prospeccao-form {
+    display: flex;
+    gap: 14px;
+    align-items: flex-end;
+    flex-wrap: wrap;
+}
+
+.prospeccao-form input[type="text"],
+.prospeccao-form select {
+    width: 100%;
+    padding: 11px 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 14px;
+    color: var(--text);
+    background: var(--surface-subtle);
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.prospeccao-form input[type="text"]:focus,
+.prospeccao-form select:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+    background: var(--surface);
+}
+
+.prospeccao-form .field-group label {
+    margin-bottom: 8px;
+}
+
+.prospeccao-form .btn {
+    margin-top: 0;
+    white-space: nowrap;
+}
+
+.prospeccao-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+}
+
+.prospeccao-actions-btns {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.prospeccao-actions-btns .btn {
+    margin-top: 0;
+}
+
+.check-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.resultado-lista {
+    display: grid;
+    gap: 10px;
+}
+
+.resultado-card {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface-subtle);
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+}
+
+.resultado-card:hover {
+    border-color: var(--primary);
+}
+
+.resultado-card input[type="checkbox"] {
+    margin-top: 3px;
+    width: 16px;
+    height: 16px;
+    accent-color: var(--primary);
+    cursor: pointer;
+}
+
+.resultado-title {
+    margin: 0 0 6px;
+    font-size: 14.5px;
+    font-weight: 700;
+}
+
+.resultado-meta {
+    display: grid;
+    gap: 3px;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.resultado-meta p {
+    margin: 0;
+}
+
+.empty-hint {
+    font-style: italic;
+}
+
+.empty-panel {
+    text-align: center;
+    padding: 32px 16px;
+    color: var(--text-muted);
+    font-size: 13.5px;
+}
+
 /* Footer */
 
 .footer {
@@ -616,5 +1038,19 @@ textarea:focus {
     .topbar {
         flex-direction: column;
         align-items: flex-start;
+    }
+
+    .prospeccao-form {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .crm-toolbar-filters input {
+        min-width: 0;
+    }
+
+    .modal-row {
+        flex-direction: column;
+        gap: 0;
     }
 }

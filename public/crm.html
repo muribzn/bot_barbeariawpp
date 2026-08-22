@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CRM - WhatsApp Bot</title>
+    <script>
+        (function () {
+            var tema = localStorage.getItem('tema');
+            if (tema) document.documentElement.dataset.theme = tema;
+        })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="page">
+
+    <header class="topbar">
+        <div class="brand">
+            <span class="brand-icon">🤖</span>
+            <div>
+                <h1>Painel WhatsApp Bot</h1>
+                <p class="brand-sub">Automação de atendimento via WhatsApp</p>
+            </div>
+        </div>
+        <div class="topbar-actions">
+            <button id="btnTema" class="theme-toggle" onclick="alternarTema()" title="Alternar tema">
+                <svg id="iconeSol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="4"></circle>
+                    <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+                </svg>
+                <svg id="iconeLua" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden>
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                </svg>
+            </button>
+
+            <div class="status-pill" id="statusPill">
+                <span class="status-dot" id="statusDot"></span>
+                <span id="botStatus">Verificando...</span>
+                <button id="btnEncerrarBot" class="btn-icon" onclick="encerrarBot()" title="Encerrar bot">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 2v10"></path>
+                        <path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <nav class="main-nav">
+        <a href="index.html" class="nav-link">🤖 Painel</a>
+        <a href="crm.html" class="nav-link active">📇 CRM</a>
+        <a href="prospeccao.html" class="nav-link">🔎 Prospecção</a>
+    </nav>
+
+    <main class="grid">
+
+        <section class="card card-wide">
+            <div class="card-header">
+                <span class="card-icon">📊</span>
+                <div>
+                    <h2>Visão geral</h2>
+                    <p class="card-desc">Resumo do funil de vendas.</p>
+                </div>
+            </div>
+
+            <div class="stat-tiles">
+                <div class="stat-tile">
+                    <span class="stat-label">Total em negociação</span>
+                    <span class="stat-value" id="crmTotalNegociacao">R$ 0</span>
+                </div>
+                <div class="stat-tile">
+                    <span class="stat-label">Clientes ativos</span>
+                    <span class="stat-value" id="crmClientesAtivos">0</span>
+                </div>
+                <div class="stat-tile">
+                    <span class="stat-label">Taxa de conversão</span>
+                    <span class="stat-value" id="crmTaxaConversao">0%</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="card card-wide">
+            <div class="card-header">
+                <span class="card-icon">📇</span>
+                <div>
+                    <h2>Clientes</h2>
+                    <p class="card-desc">Gerencie leads e acompanhe o funil de vendas.</p>
+                </div>
+            </div>
+
+            <div class="crm-toolbar">
+                <div class="crm-toolbar-filters">
+                    <input type="text" id="crmBusca" placeholder="Buscar por nome ou telefone...">
+                    <select id="crmFiltroEtapa">
+                        <option value="">Todas as etapas</option>
+                    </select>
+                </div>
+                <div class="view-toggle">
+                    <button id="btnViewTabela" class="active">Tabela</button>
+                    <button id="btnViewFunil">Funil</button>
+                </div>
+                <button class="btn btn-primary" id="btnNovoCliente">+ Novo Cliente</button>
+            </div>
+
+            <div id="viewTabela">
+                <table class="crm-table">
+                    <thead>
+                        <tr>
+                            <th>Nome</th>
+                            <th>Telefone</th>
+                            <th>Etapa</th>
+                            <th>Valor estimado</th>
+                            <th>Origem</th>
+                            <th class="col-acoes">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="crmTabelaCorpo"></tbody>
+                </table>
+                <p class="empty-panel" id="crmTabelaVazia" hidden>Nenhum cliente encontrado.</p>
+            </div>
+
+            <div id="viewFunil" class="kanban-board" hidden></div>
+        </section>
+
+    </main>
+
+    <footer class="footer">
+        WhatsApp Bot &middot; painel de controle local
+    </footer>
+
+</div>
+
+<div class="modal-overlay" id="modalCliente" hidden>
+    <div class="modal">
+        <h2 id="modalTitulo">Novo Cliente</h2>
+        <form id="formCliente">
+            <input type="hidden" id="campoId">
+
+            <div class="field-group">
+                <label for="campoNome">Nome *</label>
+                <input type="text" id="campoNome" required>
+            </div>
+
+            <div class="modal-row">
+                <div class="field-group">
+                    <label for="campoTelefone">Telefone</label>
+                    <input type="tel" id="campoTelefone" placeholder="13999998888">
+                </div>
+                <div class="field-group">
+                    <label for="campoEmail">Email</label>
+                    <input type="email" id="campoEmail">
+                </div>
+            </div>
+
+            <div class="modal-row">
+                <div class="field-group">
+                    <label for="campoOrigem">Origem</label>
+                    <select id="campoOrigem"></select>
+                </div>
+                <div class="field-group">
+                    <label for="campoEtapa">Etapa</label>
+                    <select id="campoEtapa"></select>
+                </div>
+            </div>
+
+            <div class="modal-row">
+                <div class="field-group">
+                    <label for="campoInteresse">Interesse</label>
+                    <input type="text" id="campoInteresse" placeholder="Ex: corte + barba">
+                </div>
+                <div class="field-group">
+                    <label for="campoValor">Valor estimado (R$)</label>
+                    <input type="number" id="campoValor" min="0" step="0.01">
+                </div>
+            </div>
+
+            <div class="field-group">
+                <label for="campoNotas">Notas</label>
+                <textarea id="campoNotas" style="min-height: 70px;"></textarea>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="btnExcluirCliente" hidden>Excluir</button>
+                <button type="button" class="btn btn-secondary" id="btnFecharModal">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Salvar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script src="js/shared.js"></script>
+<script src="js/crm.js"></script>
+</body>
+</html>
