@@ -1,5 +1,6 @@
 let conectando = false;
-let avisoPausaMostrado = false;
+let pausaSegurancaNotificada = null;
+let retomadaSegurancaNotificada = null;
 window.onStatusAtualizado = null;
 
 function aplicarTema(tema) {
@@ -53,10 +54,18 @@ async function atualizarStatus() {
         }
         if (data.respostaAutomaticaPausada) {
             texto += ' ⚠️ Resposta automática pausada por segurança!';
-            if (!avisoPausaMostrado) {
-                avisoPausaMostrado = true;
-                toast('Resposta automática pausada: volume anormal de envios detectado. Reinicie o bot depois de investigar.', 'error');
+            if (data.ultimaPausaSeguranca !== pausaSegurancaNotificada) {
+                pausaSegurancaNotificada = data.ultimaPausaSeguranca;
+                const retomada = new Date(data.pausaSegurancaAte).toLocaleTimeString('pt-BR');
+                toast(`Respostas automáticas pausadas por segurança. Retomada automática prevista às ${retomada}.`, 'error');
             }
+        } else if (
+            data.ultimaRetomadaSeguranca
+            && data.ultimaRetomadaSeguranca !== retomadaSegurancaNotificada
+            && data.ultimaPausaSeguranca === pausaSegurancaNotificada
+        ) {
+            retomadaSegurancaNotificada = data.ultimaRetomadaSeguranca;
+            toast('Respostas automáticas retomadas após a pausa de segurança.', 'success');
         }
         statusElem.innerText = texto;
         statusDot.classList.toggle('online', !!data.botConectado);

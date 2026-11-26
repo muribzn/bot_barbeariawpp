@@ -37,6 +37,15 @@
                 </svg>
             </button>
 
+            <button id="btnReiniciarBot" class="theme-toggle" onclick="reiniciarBot()" title="Reiniciar bot" aria-label="Reiniciar bot">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20 7v5h-5"></path>
+                    <path d="M4 17v-5h5"></path>
+                    <path d="M5.64 5.64a9 9 0 0 1 12.72 0L20 7"></path>
+                    <path d="M4 17l1.64 1.64a9 9 0 0 0 12.72 0"></path>
+                </svg>
+            </button>
+
             <div class="status-pill" id="statusPill">
                 <span class="status-dot" id="statusDot"></span>
                 <span id="botStatus">Verificando...</span>
@@ -92,6 +101,7 @@
             </div>
             <p class="chart-hint" id="avisoPausaDashboard" hidden>
                 ⚠️ Última pausa de segurança: <span id="dataPausaSeguranca"></span>
+                <span id="statusPausaSeguranca"></span>
             </p>
         </section>
 

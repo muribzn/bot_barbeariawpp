@@ -15,6 +15,8 @@ window.onStatusAtualizado = function (data) {
         mostrarProgressoCampanha();
     }
 
+    atualizarAvisoPausaSeguranca(data);
+
     const qrBox = document.getElementById('qrBox');
     const qrImage = document.getElementById('qrImage');
     if (data.qrCode) {
@@ -26,6 +28,36 @@ window.onStatusAtualizado = function (data) {
     }
 };
 
+function atualizarAvisoPausaSeguranca(data) {
+    const aviso = document.getElementById('avisoPausaDashboard');
+    const status = document.getElementById('statusPausaSeguranca');
+
+    if (!data.ultimaPausaSeguranca) {
+        aviso.hidden = true;
+        return;
+    }
+
+    aviso.hidden = false;
+    document.getElementById('dataPausaSeguranca').textContent =
+        new Date(data.ultimaPausaSeguranca).toLocaleString('pt-BR');
+
+    if (data.respostaAutomaticaPausada && data.pausaSegurancaAte) {
+        const segundos = Math.max(0, Math.ceil((data.pausaSegurancaAte - Date.now()) / 1000));
+        const minutosRestantes = String(Math.floor(segundos / 60)).padStart(2, '0');
+        const segundosRestantes = String(segundos % 60).padStart(2, '0');
+        const horarioRetomada = new Date(data.pausaSegurancaAte).toLocaleTimeString('pt-BR');
+
+        status.textContent =
+            `Respostas automáticas pausadas. Retomada prevista às ${horarioRetomada} (em ${minutosRestantes}:${segundosRestantes}).`;
+    } else if (data.ultimaRetomadaSeguranca) {
+        status.textContent =
+            `Respostas automáticas retomadas automaticamente às ${new Date(data.ultimaRetomadaSeguranca).toLocaleTimeString('pt-BR')}.`;
+    } else {
+        status.textContent = 'Respostas automáticas liberadas no momento.';
+    }
+    status.classList.toggle('pause-resumed', !data.respostaAutomaticaPausada);
+}
+
 async function ligarBot() {
     conectando = true;
     try {
@@ -36,6 +68,25 @@ async function ligarBot() {
         toast('Erro de conexão ao iniciar o bot.', 'error');
     }
     atualizarStatus();
+}
+
+async function reiniciarBot() {
+    if (!confirm('Deseja reiniciar o serviço do bot? A conexão do WhatsApp será refeita e qualquer campanha em andamento será interrompida.')) return;
+
+    const botao = document.getElementById('btnReiniciarBot');
+    botao.disabled = true;
+
+    try {
+        const res = await fetch('/api/bot/reiniciar', { method: 'POST' });
+        const data = await res.json();
+        toast(data.mensagem, res.ok ? 'success' : 'error');
+    } catch (e) {
+        toast('Não foi possível confirmar o reinício do serviço.', 'error');
+    } finally {
+        setTimeout(() => {
+            botao.disabled = false;
+        }, 5000);
+    }
 }
 
 async function salvarMensagem(tipo) {

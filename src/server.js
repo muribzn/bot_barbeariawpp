@@ -2,9 +2,9 @@ const express = require('express');
 const wppconnect = require('@wppconnect-team/wppconnect');
 const fs = require('fs');
 const path = require('path');
-const { exec } = require('child_process');
+const { exec, spawn } = require('child_process');
 const { dispararCampanha, getProgresso } = require('./campanha');
-const { registrarEvento, obterResumo } = require('./stats');
+const { registrarEvento, obterResumo, obterEstadoPausaSeguranca } = require('./stats');
 const { buscarNegocios } = require('./prospeccao');
 const crm = require('./crm');
 
@@ -22,6 +22,7 @@ app.use(express.json({ limit: '5mb' }));
 app.use(express.static(PUBLIC_DIR));
 
 const COOLDOWN = 10 * 60 * 1000;
+const PAUSA_SEGURANCA_MS = 10 * 60 * 1000;
 const respondidos = {};
 
 // Tipos de mensagem que representam conteúdo real (ignora notificações, chamadas, etc.)
@@ -34,11 +35,35 @@ let clientInstance = null;
 let statusTexto = 'Desconectado';
 let campanhaEmAndamento = false;
 let qrCodeAtual = null;
+let enviosRecentes = [];
+let respostaAutomaticaPausada = false;
+let pausaSegurancaDesde = null;
+let pausaSegurancaAte = null;
+let ultimaPausaSeguranca = null;
+let ultimaRetomadaSeguranca = null;
+let timerRetomadaSeguranca = null;
 
-// Encerra tudo se o painel parar de dar sinal de vida (aba fechada)
+const estadoPausaSeguranca = obterEstadoPausaSeguranca();
+ultimaPausaSeguranca = estadoPausaSeguranca.ultimaPausaSeguranca;
+ultimaRetomadaSeguranca = estadoPausaSeguranca.ultimaRetomadaSeguranca;
+if (estadoPausaSeguranca.pausaAtiva) {
+    respostaAutomaticaPausada = true;
+    pausaSegurancaDesde = estadoPausaSeguranca.pausaSegurancaDesde;
+    pausaSegurancaAte = estadoPausaSeguranca.pausaSegurancaAte;
+} else if (estadoPausaSeguranca.pausaExpirada) {
+    ultimaRetomadaSeguranca = Date.now();
+    registrarEvento(
+        'retomada_seguranca',
+        { pausaEm: ultimaPausaSeguranca },
+        ultimaRetomadaSeguranca
+    );
+}
+
+// Encerra o processo quando o painel deixa de enviar heartbeat (aba fechada).
 let ultimoHeartbeat = Date.now();
 const HEARTBEAT_TIMEOUT = 40000;
 let encerrando = false;
+let servidor;
 
 async function encerrarTudo(motivo) {
     if (encerrando) return;
@@ -96,7 +121,11 @@ app.get('/api/dados', async (req, res) => {
         statusTexto: statusTexto,
         campanhaRodando: campanhaEmAndamento,
         qrCode: qrCodeAtual,
-        respostaAutomaticaPausada
+        respostaAutomaticaPausada,
+        pausaSegurancaDesde,
+        pausaSegurancaAte,
+        ultimaPausaSeguranca,
+        ultimaRetomadaSeguranca
     });
 });
 
@@ -107,10 +136,8 @@ app.post('/api/mensagem/salvar', (req, res) => {
     res.json({ mensagem: 'Mensagem atualizada com sucesso!' });
 });
 
-app.post('/api/bot/iniciar', (req, res) => {
-    if (clientInstance) {
-        return res.json({ mensagem: 'O WhatsApp já está conectado ou inicializando!' });
-    }
+function iniciarBot() {
+    if (clientInstance) return false;
 
     statusTexto = 'Iniciando / Aguardando QR Code...';
     qrCodeAtual = null;
@@ -182,6 +209,14 @@ app.post('/api/bot/iniciar', (req, res) => {
         console.log(err);
     });
 
+    return true;
+}
+
+app.post('/api/bot/iniciar', (req, res) => {
+    if (!iniciarBot()) {
+        return res.json({ mensagem: 'O WhatsApp já está conectado ou inicializando!' });
+    }
+
     res.json({ mensagem: 'Iniciando o WhatsApp... Verifique o navegador/terminal.' });
 });
 
@@ -202,6 +237,55 @@ app.post('/api/bot/encerrar', async (req, res) => {
     qrCodeAtual = null;
     registrarEvento('desconexao');
     res.json({ mensagem: 'WhatsApp desconectado!' });
+});
+
+app.post('/api/bot/reiniciar', (req, res) => {
+    if (encerrando) {
+        return res.status(409).json({ mensagem: 'O serviço já está sendo encerrado.' });
+    }
+
+    encerrando = true;
+    res.json({ mensagem: 'Reiniciando o serviço do bot...' });
+
+    setTimeout(async () => {
+        console.log('Reinício do serviço solicitado pelo painel.');
+
+        if (clientInstance) {
+            try {
+                registrarEvento('desconexao');
+                await clientInstance.close();
+            } catch (e) {
+                console.error('Erro ao encerrar o WhatsApp para reiniciar:', e);
+            }
+            clientInstance = null;
+        }
+
+        statusTexto = 'Desconectado';
+        qrCodeAtual = null;
+
+        servidor.close((erro) => {
+            if (erro) {
+                console.error('Erro ao fechar o servidor para reiniciar:', erro);
+                process.exit(1);
+            }
+
+            const processo = spawn(process.execPath, process.argv.slice(1), {
+                cwd: ROOT_DIR,
+                detached: true,
+                stdio: 'ignore',
+                env: Object.assign({}, process.env, { WPP_PANEL_RESTART: '1' })
+            });
+
+            processo.once('error', (erroSpawn) => {
+                console.error('Erro ao iniciar o serviço novamente:', erroSpawn);
+                process.exit(1);
+            });
+            processo.once('spawn', () => {
+                processo.unref();
+                process.exit(0);
+            });
+        });
+    }, 100);
 });
 
 // Substitui a lista de clientes usada na campanha
@@ -368,24 +452,64 @@ app.post('/api/crm/clientes/:id/etapa', (req, res) => {
 // Trava de segurança: pausa a resposta automática se enviar demais em pouco tempo
 const LIMITE_ENVIOS = 5;
 const JANELA_LIMITE_MS = 60 * 1000;
-let enviosRecentes = [];
-let respostaAutomaticaPausada = false;
+
+function retomarRespostasAutomaticas() {
+    if (!respostaAutomaticaPausada) return;
+
+    clearTimeout(timerRetomadaSeguranca);
+    timerRetomadaSeguranca = null;
+    respostaAutomaticaPausada = false;
+    enviosRecentes = [];
+    ultimaRetomadaSeguranca = Date.now();
+    registrarEvento(
+        'retomada_seguranca',
+        { pausaEm: pausaSegurancaDesde },
+        ultimaRetomadaSeguranca
+    );
+    console.log('✅ Respostas automáticas retomadas após a pausa de segurança de 10 minutos.');
+    pausaSegurancaDesde = null;
+    pausaSegurancaAte = null;
+}
+
+function agendarRetomadaRespostasAutomaticas() {
+    clearTimeout(timerRetomadaSeguranca);
+    timerRetomadaSeguranca = setTimeout(
+        retomarRespostasAutomaticas,
+        Math.max(0, pausaSegurancaAte - Date.now())
+    );
+}
 
 function podeEnviarAutomatico() {
-    if (respostaAutomaticaPausada) return false;
-
     const agora = Date.now();
+    if (respostaAutomaticaPausada) {
+        if (agora < pausaSegurancaAte) return false;
+        retomarRespostasAutomaticas();
+    }
+
     enviosRecentes = enviosRecentes.filter(t => agora - t < JANELA_LIMITE_MS);
 
     if (enviosRecentes.length >= LIMITE_ENVIOS) {
         respostaAutomaticaPausada = true;
-        registrarEvento('pausa_seguranca');
-        console.log(`🚨 Resposta automática PAUSADA: ${LIMITE_ENVIOS}+ mensagens em menos de 1 minuto (comportamento anômalo). Reinicie o bot depois de investigar.`);
+        pausaSegurancaDesde = agora;
+        pausaSegurancaAte = agora + PAUSA_SEGURANCA_MS;
+        ultimaPausaSeguranca = pausaSegurancaDesde;
+        ultimaRetomadaSeguranca = null;
+        registrarEvento(
+            'pausa_seguranca',
+            { retomadaEm: pausaSegurancaAte },
+            pausaSegurancaDesde
+        );
+        agendarRetomadaRespostasAutomaticas();
+        console.log(`🚨 Respostas automáticas pausadas por segurança. Retomada prevista às ${new Date(pausaSegurancaAte).toLocaleTimeString('pt-BR')}.`);
         return false;
     }
 
     enviosRecentes.push(agora);
     return true;
+}
+
+if (respostaAutomaticaPausada) {
+    agendarRetomadaRespostasAutomaticas();
 }
 
 function ativarRespostasAutomaticas(client) {
@@ -431,9 +555,13 @@ function ativarRespostasAutomaticas(client) {
     });
 }
 
-app.listen(3000, () => {
+servidor = app.listen(3000, () => {
     console.log("==========================================");
     console.log("🌐 Painel rodando em: http://localhost:3000");
     console.log("==========================================");
-    exec('start http://localhost:3000');
+    if (process.env.WPP_PANEL_RESTART !== '1') {
+        exec('start http://localhost:3000');
+    } else {
+        iniciarBot();
+    }
 });

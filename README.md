@@ -6,10 +6,10 @@ Bot de automação para WhatsApp desenvolvido em Node.js com a biblioteca **WPPC
  
 ## 🚀 Funcionalidades
 
-- **Painel web local:** conectar/desconectar o WhatsApp, editar mensagens e disparar campanhas pelo navegador.
+- **Painel web local:** conectar/desconectar e reiniciar o bot, editar mensagens e disparar campanhas pelo navegador.
 - **Dashboard:** atendimentos automáticos, contatos únicos e envios de campanha, com gráfico dos últimos 14 dias.
 - **QR Code no painel:** o QR de conexão aparece direto na página, sem precisar olhar terminal.
-- **Resposta automática:** responde quem manda mensagem, com cooldown de 10 min por contato para não repetir.
+- **Resposta automática:** responde quem manda mensagem, com cooldown de 10 min por contato. Pausa as respostas por 10 minutos se ultrapassar cinco tentativas em uma janela de 60 segundos e retoma automaticamente, com o estado e horário visíveis no painel.
 - **Campanha em massa:** dispara uma mensagem para todos os contatos de um CSV, com pausas aleatórias e interrupção automática após 5 erros seguidos (sinal comum de bloqueio pelo WhatsApp).
 - **Importação de contatos:** troque a lista de disparo (`clientes.csv`) direto pelo painel, sem editar arquivos manualmente.
 - **Prospecção:** busca negócios locais por região/categoria (OpenStreetMap, sem custo) e importa direto como leads no CRM ou contatos de campanha.
@@ -99,6 +99,7 @@ No Windows, dê duplo clique em:
 O painel abre automaticamente em `http://localhost:3000`, onde é possível:
 - Conectar o WhatsApp: o QR Code aparece direto no card de conexão do painel — basta escanear com o celular.
 - Desconectar o WhatsApp a qualquer momento pelo botão ao lado do status.
+- Reiniciar o serviço do bot pelo botão "Reiniciar bot" no cabeçalho; campanhas em andamento serão interrompidas.
 - Editar a mensagem de resposta automática e a mensagem de campanha.
 - Importar um novo `clientes.csv` para a campanha.
 - Disparar a campanha para todos os contatos da lista.
